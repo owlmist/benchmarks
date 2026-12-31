@@ -29,7 +29,10 @@ trap '"$engine" stop -t 0 "$box" >/dev/null' EXIT
 in_box initdb -D /tmp/data >/dev/null 2>&1
 server start
 
-in_box sh -c 'date -u +%FT%TZ; uname -srm; grep -m1 "model name" /proc/cpuinfo; echo "load $(cat /proc/loadavg)"; postgres --version' > "$out/environment.txt"
+{
+  in_box sh -c 'date -u +%FT%TZ; uname -srm; grep -m1 "model name" /proc/cpuinfo; echo "load $(cut -d " " -f 1-3 /proc/loadavg)"; postgres --version'
+  echo "shared_buffers $cache"
+} > "$out/environment.txt"
 sql < sql/setup.sql
 
 if wants insert; then
@@ -48,11 +51,13 @@ if wants lookup || wants old-table; then
 fi
 
 if wants lookup; then
-  step "looking up new rows after a restart"
+  step "looking up new rows after a restart, then again from the cache"
   for ((round = 1; round <= rounds; round++)); do
     for kind in v7 v4; do
       server restart
-      sql -c "insert into lookups select 'after restart', $round, '$kind', * from lookup('$kind')"
+      for state in "after restart" cached; do
+        sql -c "insert into lookups select '$state', $round, '$kind', * from lookup('$kind')"
+      done
     done
   done
 fi
