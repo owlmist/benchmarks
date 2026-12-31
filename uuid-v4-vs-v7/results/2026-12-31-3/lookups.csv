@@ -1,0 +1,21 @@
+cache,run,key,pages_read,pages_cached,ms,jit_ms
+after restart,1,v7,893,3115,8.232,0
+cached,1,v7,0,4008,1.924,0
+after restart,1,v4,1912,2096,133.506,0
+cached,1,v4,0,4008,2.948,0
+after restart,2,v7,893,3115,9.007,0
+cached,2,v7,0,4008,2.037,0
+after restart,2,v4,1912,2096,34.362,0
+cached,2,v4,0,4008,3.114,0
+after restart,3,v7,893,3115,8.442,0
+cached,3,v7,0,4008,2.819,0
+after restart,3,v4,1912,2096,131.233,0
+cached,3,v4,0,4008,3.065,0
+after restart,4,v7,893,3115,8.113,0
+cached,4,v7,0,4008,1.992,0
+after restart,4,v4,1912,2096,28.205,0
+cached,4,v4,0,4008,3.298,0
+after restart,5,v7,893,3115,8.063,0
+cached,5,v7,0,4008,2.249,0
+after restart,5,v4,1912,2096,47.985,0
+cached,5,v4,0,4008,2.943,0

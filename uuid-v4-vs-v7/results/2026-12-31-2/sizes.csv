@@ -1,0 +1,4 @@
+key,index_bytes,fill_percent,leaf_pages
+bigint,89858048,90.09,10929
+v7,126181376,90.04,15326
+v4,160317440,70.93,19477

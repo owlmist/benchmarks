@@ -1,0 +1,39 @@
+Insert, 50 batches per run
+ run | key | seconds | slowest_batch_ms |   wal   | index  
+-----+-----+---------+------------------+---------+--------
+   1 | v4  |   692.1 |            41377 | 3538 MB | 383 MB
+   1 | v7  |    39.1 |             2252 | 2406 MB | 301 MB
+   2 | v4  |   681.9 |            39786 | 3544 MB | 384 MB
+   2 | v7  |    37.2 |             1172 | 2409 MB | 301 MB
+(4 rows)
+
+Primary key index, 20 batches
+  key   |  size  | fill_percent | leaf_pages 
+--------+--------+--------------+------------
+ bigint | 86 MB  |        90.09 |      10929
+ v7     | 120 MB |        90.04 |      15326
+ v4     | 153 MB |        70.93 |      19477
+(3 rows)
+
+Looking up 1,000 of the newest rows
+     cache     | key | runs | pages_read | fastest_ms | median_ms | slowest_ms 
+---------------+-----+------+------------+------------+-----------+------------
+ after restart | v7  |    5 |        893 |        6.2 |       8.7 |        9.3
+ after restart | v4  |    5 |       1911 |       18.5 |      34.8 |      170.0
+ cached        | v7  |    5 |          0 |        1.9 |       2.0 |        2.4
+ cached        | v4  |    5 |          0 |        3.0 |       3.1 |        4.2
+(4 rows)
+
+Old v4 table, new rows switch to v7 and back
+ step | key |  ms   
+------+-----+-------
+    1 | v4  | 28039
+    2 | v4  | 52218
+    3 | v4  | 39731
+    4 | v7  |   951
+    5 | v7  |   897
+    6 | v7  |  4428
+    7 | v4  | 34691
+    8 | v4  | 35674
+(8 rows)
+

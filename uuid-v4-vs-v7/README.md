@@ -4,41 +4,56 @@ Measures insert time, index size, WAL volume and lookups for tables of 10 millio
 
 ## Results
 
-Inserting 10 million rows in batches of 200,000:
+From the full run of December 31, 2026: [results/2026-12-31-2](results/2026-12-31-2).
+
+Inserting 10 million rows in batches of 200,000, two runs per key type:
 
 | | UUID v4 | UUID v7 |
 | --- | ---: | ---: |
-| Total time, run 1 | 514.1 s | 65.9 s |
-| Total time, run 2 | 562.5 s | 59.2 s |
-| Slowest batch | 38.4 s | 2.2 s |
-| WAL written | 3.5 GB | 2.4 GB |
-| Index size at the end | 382 to 389 MB | 301 MB |
+| Total time | 692.1 s and 681.9 s | 39.1 s and 37.2 s |
+| Slowest batch | 41.4 s | 2.3 s |
+| WAL written | 3,538 MB and 3,544 MB | 2,406 MB and 2,409 MB |
+| Index size at the end | 383 MB and 384 MB | 301 MB |
 
-Insert times diverge once the v4 index outgrows `shared_buffers`, after 3.2 to 3.4 million rows.
+The v4 index outgrows `shared_buffers` after 3.2 million rows, and its insert times climb from there. The v7 index outgrows it after 4.4 million rows and keeps its pace.
 
 Primary key index after 4 million rows:
 
 | | bigint | UUID v7 | UUID v4 |
 | --- | ---: | ---: | ---: |
-| Size | 86 MB | 120 MB | 152 MB |
+| Size | 86 MB | 120 MB | 153 MB |
 | Leaf pages filled | 90% | 90% | 71% |
 
-Looking up 1,000 of the newest rows in a table of 10 million, right after a restart:
+Looking up 1,000 of the newest rows in a table of 10 million, median of 5:
 
 | | UUID v4 | UUID v7 |
 | --- | ---: | ---: |
-| Pages read from outside the cache | 1,916 | 893 |
-| Time, median of 5 | 9.8 ms | 5.2 ms |
+| Pages read right after a restart | 1,911 | 893 |
+| Time right after a restart | 34.8 ms | 8.7 ms |
+| Time once the pages are cached | 3.1 ms | 2.0 ms |
 
-Adding 200,000 rows to an existing v4 table of 10 million rows took 20 to 34 s with v4 keys and 2 to 6 s with v7 keys.
+Adding 200,000 rows to an existing v4 table of 10 million rows took 28 to 52 s with v4 keys and 0.9 to 4.4 s with v7 keys.
 
-PostgreSQL 17.11 with default settings (`shared_buffers` 128 MB), Intel Core i5-10300H, NVMe SSD, Btrfs. Inserts, index sizes and the existing-table test were measured on December 25, 2026 with an earlier version of these scripts: [results/2026-12-25](results/2026-12-25). Lookups were measured on December 31, 2026: [results/2026-12-31](results/2026-12-31).
+PostgreSQL 17.11 with default settings (`shared_buffers` 128 MB), Intel Core i5-10300H, NVMe SSD, Btrfs.
+
+### Variation between sessions
+
+Index sizes, WAL volume and page counts repeat from session to session. Times do not.
+
+| Session | Insert, v4 | Insert, v7 | Lookup after a restart, v4 | Lookup after a restart, v7 |
+| --- | ---: | ---: | ---: | ---: |
+| [2026-12-25](results/2026-12-25) | 514.1 s and 562.5 s | 65.9 s and 59.2 s | | |
+| [2026-12-31-1](results/2026-12-31-1) | | | 9.8 ms | 5.2 ms |
+| [2026-12-31-2](results/2026-12-31-2) | 692.1 s and 681.9 s | 39.1 s and 37.2 s | 34.8 ms | 8.7 ms |
+| [2026-12-31-3](results/2026-12-31-3) | | | 48.0 ms | 8.2 ms |
+
+The December 25 session used an earlier version of these scripts with the same insert statement. Its files are converted from that version's logs.
 
 ## Usage
 
 ```sh
-./run.sh quick          # one million rows, under a minute
-./run.sh                # ten million rows, about half an hour
+./run.sh quick          # one million rows, about a minute
+./run.sh                # ten million rows, about 35 minutes
 ./run.sh full lookup    # a single test: insert, size, lookup or old-table
 ```
 
@@ -61,9 +76,10 @@ Tests 3 and 4 use tables that are bulk-loaded and indexed afterwards.
 
 ## Limitations
 
-- All results come from a single laptop. Slower storage will likely widen the gap.
+- All results come from a single laptop with a desktop session running. Other programs were not stopped, so compare the sessions before relying on a single time.
+- Slower storage will likely widen the gap.
 - PostgreSQL 17 has no built-in `uuidv7()`. The benchmark uses an SQL function, and its cost is included in the v7 times.
-- A restart clears the PostgreSQL cache, not the operating system's page cache.
+- A restart clears the PostgreSQL cache, not the operating system's page cache. Lookup times after a restart depend on how much of the table the operating system still holds in memory, which the benchmark does not control.
 
 ## Article
 
