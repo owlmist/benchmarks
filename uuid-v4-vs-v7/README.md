@@ -24,13 +24,13 @@ Primary key index after 4 million rows:
 | Size | 86 MB | 120 MB | 153 MB |
 | Leaf pages filled | 90% | 90% | 71% |
 
-Looking up 1,000 of the newest rows in a table of 10 million, median of 5:
+Looking up 1,000 of the newest rows in a table of 10 million, five times. Times are fastest / median / slowest:
 
 | | UUID v4 | UUID v7 |
 | --- | ---: | ---: |
 | Pages read right after a restart | 1,911 | 893 |
-| Time right after a restart | 34.8 ms | 8.7 ms |
-| Time once the pages are cached | 3.1 ms | 2.0 ms |
+| Time right after a restart | 18.5 / 34.8 / 170.0 ms | 6.2 / 8.7 / 9.3 ms |
+| Time once the pages are cached | 3.0 / 3.1 / 4.2 ms | 1.9 / 2.0 / 2.4 ms |
 
 Adding 200,000 rows to an existing v4 table of 10 million rows took 28 to 52 s with v4 keys and 0.9 to 4.4 s with v7 keys.
 
@@ -38,14 +38,14 @@ PostgreSQL 17.11 with default settings (`shared_buffers` 128 MB), Intel Core i5-
 
 ### Variation between sessions
 
-Index sizes, WAL volume and page counts repeat from session to session. Times do not.
+Index sizes, WAL volume and page counts repeat from session to session. Times do not. Lookup times are fastest / median / slowest of five, and in every session the first v4 lookup was the slowest.
 
 | Session | Insert, v4 | Insert, v7 | Lookup after a restart, v4 | Lookup after a restart, v7 |
 | --- | ---: | ---: | ---: | ---: |
 | [2026-12-25](results/2026-12-25) | 514.1 s and 562.5 s | 65.9 s and 59.2 s | | |
-| [2026-12-31-1](results/2026-12-31-1) | | | 9.8 ms | 5.2 ms |
-| [2026-12-31-2](results/2026-12-31-2) | 692.1 s and 681.9 s | 39.1 s and 37.2 s | 34.8 ms | 8.7 ms |
-| [2026-12-31-3](results/2026-12-31-3) | | | 48.0 ms | 8.2 ms |
+| [2026-12-31-1](results/2026-12-31-1) | | | 9.7 / 9.8 / 133.4 ms | 5.0 / 5.2 / 7.9 ms |
+| [2026-12-31-2](results/2026-12-31-2) | 692.1 s and 681.9 s | 39.1 s and 37.2 s | 18.5 / 34.8 / 170.0 ms | 6.2 / 8.7 / 9.3 ms |
+| [2026-12-31-3](results/2026-12-31-3) | | | 28.2 / 48.0 / 133.5 ms | 8.1 / 8.2 / 9.0 ms |
 
 The December 25 session used an earlier version of these scripts with the same insert statement. Its files are converted from that version's logs.
 
@@ -79,7 +79,7 @@ Tests 3 and 4 use tables that are bulk-loaded and indexed afterwards.
 - All results come from a single laptop with a desktop session running. Other programs were not stopped, so compare the sessions before relying on a single time.
 - Slower storage will likely widen the gap.
 - PostgreSQL 17 has no built-in `uuidv7()`. The benchmark uses an SQL function, and its cost is included in the v7 times.
-- A restart clears the PostgreSQL cache, not the operating system's page cache. Lookup times after a restart depend on how much of the table the operating system still holds in memory, which the benchmark does not control.
+- A restart clears the PostgreSQL cache, not the operating system's page cache. Lookup times after a restart depend on how much of the table the operating system still holds in memory, which the benchmark does not control. Every round looks up the same rows, v7 before v4, so later rounds can reuse pages that the first round pulled into the page cache.
 
 ## Article
 
