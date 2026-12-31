@@ -15,7 +15,14 @@ Inserting 10 million rows in batches of 200,000, two runs per key type:
 | WAL written | 3,538 MB and 3,544 MB | 2,406 MB and 2,409 MB |
 | Index size at the end | 383 MB and 384 MB | 301 MB |
 
-The v4 index outgrows `shared_buffers` after 3.2 million rows, and its insert times climb from there. The v7 index outgrows it after 4.4 million rows and keeps its pace.
+Seconds per batch as the table grows, both runs of each key type:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/insert-times-dark.svg">
+  <img alt="Line chart of insert times: with v7 keys a batch takes about 0.7 seconds, while with v4 keys the time climbs to about 30 seconds as the table grows to 10 million rows" src="assets/insert-times-light.svg" width="720">
+</picture>
+
+The v4 index outgrows `shared_buffers` after 3.2 million rows. Insert times start to climb at 2.8 million rows in one run and jump at 5 million in the other. The v7 index outgrows the cache after 4.4 million rows and keeps its pace.
 
 Primary key index after 4 million rows:
 
